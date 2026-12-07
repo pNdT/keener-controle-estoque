@@ -1,0 +1,33 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: keener_mysql
+    restart: unless-stopped
+    command:
+      - --default-storage-engine=InnoDB
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --sql-mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-keener_root_dev}
+      MYSQL_DATABASE: inventory_management
+      MYSQL_USER: ${MYSQL_USER:-keener_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-keener_app_dev}
+      TZ: UTC
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - keener_mysql_data:/var/lib/mysql
+      - ./database/my.cnf:/etc/mysql/conf.d/keener.cnf:ro
+      - ./database/01_create_database.sql:/docker-entrypoint-initdb.d/01_create_database.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  keener_mysql_data:
+    name: keener_mysql_data
